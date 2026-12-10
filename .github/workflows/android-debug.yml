@@ -8,9 +8,20 @@ on:
       - 'apps/android/**'
       - '.github/workflows/android-debug.yml'
   workflow_dispatch:
+    inputs:
+      publish_preview_release:
+        description: Attach the debug APK and Windows script to a prerelease
+        required: true
+        type: boolean
+        default: false
+      preview_tag:
+        description: Unique release tag for the preview
+        required: true
+        type: string
+        default: v0.1.0-preview
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,9 +57,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Install Android build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
       - name: Assemble debug APK
         working-directory: apps/android
         run: gradle --no-daemon assembleDebug
@@ -60,3 +68,21 @@ jobs:
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish preview release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_preview_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.preview_tag }}
+        run: |
+          if [ -z "$RELEASE_TAG" ]; then
+            echo "A release tag is required."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" \
+            "$GITHUB_WORKSPACE/apps/android/app/build/outputs/apk/debug/app-debug.apk#CrityGuard-Android-debug.apk" \
+            "$GITHUB_WORKSPACE/apps/windows/CrityGuard.ps1#CrityGuard-Windows.ps1" \
+            --target "$GITHUB_SHA" \
+            --title "Crity Guard $RELEASE_TAG Preview" \
+            --prerelease \
+            --notes "Preview builds only. The Android APK is a debug/test build; uninstall an earlier preview before replacing it. It opens Google Play so Play Protect can run the device scan. The Windows PowerShell app requests scans from Microsoft Defender. Neither asset is a standalone antivirus engine."
