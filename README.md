@@ -1,33 +1,50 @@
 # Crity Guard
 
-**A privacy-first security helper for Windows, Android, and the web.** It hands real scan requests to the platform's built-in security product instead of pretending a web page can scan a whole device.
+**Crity Guard is an independent, offline, on-demand file scanner for Windows and Android.** It runs its own small local scanning engine and does not hand scans to Microsoft Defender, Google Play Protect, or another antivirus app.
 
-> **Important:** Crity Guard is not a standalone antivirus engine. Windows scans are performed by Microsoft Defender. On Android, Google Play Protect performs the device scan; Android does not let an ordinary app inspect every other installed app. The web app only checks browser-visible signals and cannot prove a device is malware-free.
+> **Scope and limits:** Crity scans only the folder or files you explicitly select. Its built-in detection is intentionally limited: an exact EICAR anti-malware *test* signature, a few script-behavior heuristics, and file entries inside supported ZIP-based archives. The EICAR string is harmless test data, not a real virus. A clean result means only that these limited checks did not match. Crity is not a full antivirus, has no real-time or kernel protection, does not update its signatures from a server, and does not delete or quarantine files.
 
 ## Preview downloads
 
-- [Windows Defender launcher (`.ps1`)](https://github.com/ShivyNimy/Crity/releases/download/v0.1.0-preview/CrityGuard.ps1)
-- [Android Play Protect companion (`.apk`, debug/test build)](https://github.com/ShivyNimy/Crity/releases/download/v0.1.0-preview/app-debug.apk)
+- [Windows local scanner (`.ps1`)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard.ps1)
+- [Android local scanner (`.apk`, debug/test build)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard-Android-debug.apk)
+- [Release notes and both downloads](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.0-preview)
 
-The Android APK is a preview build and is not a Play Store release. It opens Google Play so Play Protect can scan; it does not scan installed apps itself.
+These are preview builds. The Android APK is debug-signed and may require allowing installation from the browser or file manager that opened it. Uninstall an earlier preview before installing this build if Android reports a signature conflict. It is not a Play Store release.
 
-## Platform apps
+## Windows 10/11
 
-### Windows 10/11 — Microsoft Defender front end
+Download [`CrityGuard.ps1`](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard.ps1) or open [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). Run it with Windows PowerShell 5.1, choose a folder, and start a scan. It recursively reads accessible files, scans supported ZIP-based archives without extracting them, skips reparse points and unsupported archive formats, and reports signature matches, heuristics, errors, and skipped items. It never contacts or invokes Defender or another AV, and it does not modify scanned files.
 
-[Download the PowerShell app](https://raw.githubusercontent.com/ShivyNimy/Crity/arena/5e7584db-crity/apps/windows/CrityGuard.ps1) or open [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). It requests Defender Quick Scan and Full Scan, displays Defender's reported status, and directs users to Windows Security for results. It does not install an antivirus engine or elevate itself.
+Requirements and launch instructions: [Windows README](apps/windows/README.md).
 
-Requires Windows PowerShell 5.1 and Microsoft Defender. If Windows denies a scan request, open Windows Security or run PowerShell as Administrator. See [Windows setup and limitations](apps/windows/README.md).
+## Android 6.0 and later
 
-### Android — Google Play Protect companion
+Install the [debug APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard-Android-debug.apk). Choose a folder through Android's system document picker or select files, then tap **Start local scan**. Crity reads only the user-granted items and keeps their contents on-device. It requests no broad storage or installed-app permissions and has no network permission.
 
-The native Android app opens Google Play and guides users to **profile picture → Play Protect → Scan**. Play Protect, not Crity Guard, scans the device. The app requests no file, accessibility, device-admin, or broad installed-app permissions.
+Android's app sandbox prevents Crity from reading other apps' private files, so it cannot scan every installed app or the whole device. Supported ZIP-based archives are inspected entry-by-entry without extraction. See [Android build and use instructions](apps/android/README.md).
 
-The Android project is in [`apps/android`](apps/android/). A GitHub Actions workflow builds a **debug/test APK** and publishes it as a short-lived workflow artifact after a successful run: [Android build runs](https://github.com/ShivyNimy/Crity/actions/workflows/android-debug.yml). It is not a Play Store release; production distribution needs a stable signing key and review. See [Android build instructions](apps/android/README.md).
+## Verify the scanner
 
-### Web companion
+Both apps include **Test local scanner** / **Test the local signature engine**. This runs the standard harmless EICAR test string in memory, confirms Crity's own signature matcher recognizes it, and creates no file. You can also create a test file in a folder you select using this exact text (for manual testing only):
 
-The responsive PWA checks whether its page is in a secure browser context, checks this site's permissions when supported, and links to official security tools. It cannot read files, scan installed apps, or inspect OS antivirus status. Run locally with:
+```text
+X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*
+```
+
+The app should report **EICAR standard anti-malware test signature**. Do not use real malware to test this app.
+
+## Detection details
+
+- **Exact signature:** ASCII, UTF-16 little-endian, and UTF-16 big-endian forms of the EICAR test string.
+- **Heuristics:** a small number of combinations of script indicators (network transfer, dynamic execution, obfuscation, and persistence) in common script file types. These are review signals, not malware verdicts; legitimate scripts may match.
+- **Supported archive containers:** ZIP, JAR, APK, Office Open XML, and OpenDocument ZIP packages. Archive entries are read in place; nested archives and unsupported formats such as 7z/RAR are not inspected internally. Size, depth, and entry-count limits may cause an item to be marked skipped.
+- **Privacy:** scans are local; no file content, hashes, or reports are uploaded. Crity does not call an online reputation service.
+- **Remediation:** Crity reports findings but leaves files unchanged. Review a finding before taking action; do not delete a file based only on a heuristic.
+
+## Web companion
+
+The existing PWA checks browser-visible signals and links to security guidance; it is not a device scanner. Run it locally with:
 
 ```sh
 python3 -m http.server 8080
@@ -35,19 +52,6 @@ python3 -m http.server 8080
 
 Then open <http://localhost:8080>. HTTPS is needed for installation and service workers in production; localhost is treated as secure by modern browsers.
 
-## Official protection links
+## Source and builds
 
-Use built-in protection where available and download only from the official publisher. There is no single scanner that can scan every device.
-
-- **Windows:** [Microsoft Safety Scanner — official download page](https://learn.microsoft.com/en-us/defender-endpoint/safety-scanner-download); Microsoft Defender is built into Windows.
-- **Android:** [Google Play Protect help](https://support.google.com/googleplay/answer/2812853?hl=en); Play Protect is built into Google Play, not a separate APK download.
-- **iPhone/iPad:** [Apple Platform Security guide](https://support.apple.com/guide/security/welcome/web).
-- **macOS:** [Apple malware protection guidance](https://support.apple.com/en-us/102445).
-- **Linux:** [ClamAV official downloads](https://www.clamav.net/downloads).
-- **Optional third-party tools:** [Malwarebytes official downloads](https://www.malwarebytes.com/mwb-download). Check OS compatibility before downloading.
-
-Crity Guard is independent and does not endorse, bundle, or distribute these products. Product availability varies by platform and region.
-
-## Compatibility and privacy
-
-The web app adapts from phone screens to desktops. The native Windows and Android components use platform-native APIs and do not upload scan reports. The Android companion has no broad device permissions. No web app can be literally compatible with every device or replace platform-native malware scanning.
+The Windows source is [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). The Android Java/Gradle project is in [`apps/android`](apps/android). GitHub Actions builds the Android debug APK from source; see [Android build runs](https://github.com/ShivyNimy/Crity/actions/workflows/android-debug.yml).
