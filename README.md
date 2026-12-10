@@ -4,6 +4,13 @@
 
 > **Important:** Crity Guard is not a standalone antivirus engine. Windows scans are performed by Microsoft Defender. On Android, Google Play Protect performs the device scan; Android does not let an ordinary app inspect every other installed app. The web app only checks browser-visible signals and cannot prove a device is malware-free.
 
+## Preview downloads
+
+- [Windows Defender launcher (`.ps1`)](https://github.com/ShivyNimy/Crity/releases/download/v0.1.0-preview/CrityGuard.ps1)
+- [Android Play Protect companion (`.apk`, debug/test build)](https://github.com/ShivyNimy/Crity/releases/download/v0.1.0-preview/app-debug.apk)
+
+The Android APK is a preview build and is not a Play Store release. It opens Google Play so Play Protect can scan; it does not scan installed apps itself.
+
 ## Platform apps
 
 ### Windows 10/11 — Microsoft Defender front end
