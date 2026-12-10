@@ -254,7 +254,7 @@
     const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     if (window.location.protocol === 'https:' || localHost) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
           // The page remains fully usable if offline installation is unavailable.
         });
       });

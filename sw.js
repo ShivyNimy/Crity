@@ -1,12 +1,8 @@
 const CACHE_NAME = 'crity-guard-shell-v1';
-const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/app.js',
-  '/manifest.webmanifest',
-  '/icon.svg',
-];
+const APP_ROOT = new URL('./', self.location);
+const INDEX_URL = new URL('index.html', APP_ROOT).href;
+const APP_SHELL = ['', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg']
+  .map((file) => new URL(file, APP_ROOT).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,11 +31,11 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(INDEX_URL, copy));
           }
           return response;
         })
-        .catch(async () => (await caches.match('/index.html')) || Response.error()),
+        .catch(async () => (await caches.match(INDEX_URL)) || Response.error()),
     );
     return;
   }
