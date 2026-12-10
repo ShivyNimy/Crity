@@ -1,0 +1,19 @@
+{
+  "name": "Crity Guard — Device Security Check",
+  "short_name": "Crity Guard",
+  "description": "A private browser-level security check with honest limits and official device protection links.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5ef",
+  "theme_color": "#132329",
+  "categories": ["utilities", "security"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
