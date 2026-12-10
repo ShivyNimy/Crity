@@ -20,7 +20,7 @@ on:
         description: Unique release tag for the preview
         required: true
         type: string
-        default: v0.2.0-preview
+        default: v0.2.1-preview
 
 permissions:
   contents: read

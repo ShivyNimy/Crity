@@ -119,6 +119,8 @@ $script:folderLabel = New-Label -Text 'No folder selected. Choose a folder to sc
 $script:folderLabel.AutoEllipsis = $true
 $script:chooseButton = New-ActionButton -Text 'Choose folder' -X 16 -Y 75 -Width 150
 $script:scanButton = New-ActionButton -Text 'Start local scan' -X 178 -Y 75 -Width 175 -Primary $true
+$script:scanButton.Enabled = $false
+$script:scanButton.BackColor = [System.Drawing.Color]::FromArgb(230, 235, 226)
 $script:cancelButton = New-ActionButton -Text 'Cancel scan' -X 365 -Y 75 -Width 140
 $script:cancelButton.Enabled = $false
 $script:cancelButton.BackColor = [System.Drawing.Color]::FromArgb(245, 245, 245)
@@ -161,11 +163,11 @@ function Set-ScanStatus {
 }
 
 function Test-BytePattern {
-    param([byte[]]$Data, [byte[]]$Pattern)
-    if ($null -eq $Data -or $null -eq $Pattern -or $Pattern.Length -eq 0 -or $Data.Length -lt $Pattern.Length) {
+    param([byte[]]$Data, [byte[]]$Pattern, [int]$DataLength)
+    if ($null -eq $Data -or $null -eq $Pattern -or $Pattern.Length -eq 0 -or $DataLength -lt $Pattern.Length) {
         return $false
     }
-    $lastStart = $Data.Length - $Pattern.Length
+    $lastStart = $DataLength - $Pattern.Length
     for ($start = 0; $start -le $lastStart; $start++) {
         if ($Data[$start] -ne $Pattern[0]) { continue }
         $matched = $true
@@ -226,6 +228,7 @@ function Get-StreamScanResult {
 
     $buffer = [byte[]]::new($script:bufferSize)
     $carry = [byte[]]::new([Math]::Max(0, $script:maxSignatureLength - 1))
+    $window = [byte[]]::new($script:bufferSize + $carry.Length)
     $carryLength = 0
     $sample = New-Object System.Text.StringBuilder
     $extension = [System.IO.Path]::GetExtension($Name).ToLowerInvariant()
@@ -243,18 +246,18 @@ function Get-StreamScanResult {
                 return [pscustomobject]@{ Verdict = 'Skipped'; Reason = ('item exceeds the ' + [Math]::Floor($MaxBytes / 1048576) + ' MiB safety limit'); BytesRead = $total }
             }
 
-            $window = [byte[]]::new($carryLength + $read)
+            $windowLength = $carryLength + $read
             if ($carryLength -gt 0) { [System.Array]::Copy($carry, 0, $window, 0, $carryLength) }
             [System.Array]::Copy($buffer, 0, $window, $carryLength, $read)
             foreach ($signature in $script:signatures) {
-                if (Test-BytePattern -Data $window -Pattern $signature) {
+                if (Test-BytePattern -Data $window -Pattern $signature -DataLength $windowLength) {
                     return [pscustomobject]@{ Verdict = 'Signature'; Reason = 'EICAR standard anti-malware test signature (harmless test pattern)'; BytesRead = $total }
                 }
             }
 
-            $carryLength = [Math]::Min($carry.Length, $window.Length)
+            $carryLength = [Math]::Min($carry.Length, $windowLength)
             if ($carryLength -gt 0) {
-                [System.Array]::Copy($window, $window.Length - $carryLength, $carry, 0, $carryLength)
+                [System.Array]::Copy($window, $windowLength - $carryLength, $carry, 0, $carryLength)
             }
             if ($collectText -and $sample.Length -lt $script:maximumTextSampleBytes) {
                 $take = [Math]::Min($read, $script:maximumTextSampleBytes - $sample.Length)

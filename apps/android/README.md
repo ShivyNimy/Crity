@@ -15,7 +15,7 @@ The app has no network permission and declares no broad storage or installed-app
 
 ## Install the preview APK
 
-Download the [debug/test APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard-Android-debug.apk) from the [preview release](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.0-preview). The APK is debug-signed, not a Play Store release. Android may ask you to allow installation from the browser or file manager. If a previous preview cannot be upgraded because its signing key differs, uninstall it first.
+Download the [debug/test APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard-Android-debug.apk) from the [preview release](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.1-preview). The APK is debug-signed, not a Play Store release. Android may ask you to allow installation from the browser or file manager. If a previous preview cannot be upgraded because its signing key differs, uninstall it first.
 
 ## Build from source
 

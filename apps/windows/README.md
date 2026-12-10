@@ -10,7 +10,7 @@ Crity Guard is an independent, offline, on-demand file scanner written in PowerS
 
 ## Run
 
-Download [`CrityGuard.ps1`](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard.ps1), open Windows PowerShell, change to the download folder, then run:
+Download [`CrityGuard.ps1`](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard.ps1), open Windows PowerShell, change to the download folder, then run:
 
 ```powershell
 .\CrityGuard.ps1

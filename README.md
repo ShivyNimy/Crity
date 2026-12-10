@@ -6,21 +6,21 @@
 
 ## Preview downloads
 
-- [Windows local scanner (`.ps1`)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard.ps1)
-- [Android local scanner (`.apk`, debug/test build)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard-Android-debug.apk)
-- [Release notes and both downloads](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.0-preview)
+- [Windows local scanner (`.ps1`)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard.ps1)
+- [Android local scanner (`.apk`, debug/test build)](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard-Android-debug.apk)
+- [Release notes and both downloads](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.1-preview)
 
 These are preview builds. The Android APK is debug-signed and may require allowing installation from the browser or file manager that opened it. Uninstall an earlier preview before installing this build if Android reports a signature conflict. It is not a Play Store release.
 
 ## Windows 10/11
 
-Download [`CrityGuard.ps1`](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard.ps1) or open [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). Run it with Windows PowerShell 5.1, choose a folder, and start a scan. It recursively reads accessible files, scans supported ZIP-based archives without extracting them, skips reparse points and unsupported archive formats, and reports signature matches, heuristics, errors, and skipped items. It never contacts or invokes Defender or another AV, and it does not modify scanned files.
+Download [`CrityGuard.ps1`](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard.ps1) or open [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). Run it with Windows PowerShell 5.1, choose a folder, and start a scan. It recursively reads accessible files, scans supported ZIP-based archives without extracting them, skips reparse points and unsupported archive formats, and reports signature matches, heuristics, errors, and skipped items. It never contacts or invokes Defender or another AV, and it does not modify scanned files.
 
 Requirements and launch instructions: [Windows README](apps/windows/README.md).
 
 ## Android 6.0 and later
 
-Install the [debug APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.0-preview/CrityGuard-Android-debug.apk). Choose a folder through Android's system document picker or select files, then tap **Start local scan**. Crity reads only the user-granted items and keeps their contents on-device. It requests no broad storage or installed-app permissions and has no network permission.
+Install the [debug APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard-Android-debug.apk). Choose a folder through Android's system document picker or select files, then tap **Start local scan**. Crity reads only user-granted items and does not upload files or reports. A cloud-backed document provider may download its selected file using that provider's service. The app requests no broad storage or installed-app permissions and has no network permission.
 
 Android's app sandbox prevents Crity from reading other apps' private files, so it cannot scan every installed app or the whole device. Supported ZIP-based archives are inspected entry-by-entry without extraction. See [Android build and use instructions](apps/android/README.md).
 

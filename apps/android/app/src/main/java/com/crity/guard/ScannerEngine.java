@@ -349,6 +349,7 @@ final class ScannerEngine {
         byte[] buffer = new byte[BUFFER_SIZE];
         int carryLength = 0;
         byte[] carry = new byte[maxPatternLength() - 1];
+        byte[] window = new byte[BUFFER_SIZE + carry.length];
         ByteArrayOutputStream textSample = isScript(name)
                 ? new ByteArrayOutputStream(MAX_TEXT_SAMPLE_BYTES) : null;
         long total = 0;
@@ -362,19 +363,19 @@ final class ScannerEngine {
                             "item exceeds the " + (maxBytes / (1024L * 1024L))
                                     + " MiB per-item safety limit", total);
                 }
-                byte[] window = new byte[carryLength + read];
+                int windowLength = carryLength + read;
                 System.arraycopy(carry, 0, window, 0, carryLength);
                 System.arraycopy(buffer, 0, window, carryLength, read);
                 for (byte[] signature : SIGNATURES) {
-                    if (indexOf(window, signature) >= 0) {
+                    if (indexOf(window, windowLength, signature) >= 0) {
                         return new ItemResult(Verdict.SIGNATURE,
                                 "EICAR standard anti-malware test signature (harmless test pattern)",
                                 total);
                     }
                 }
-                carryLength = Math.min(carry.length, window.length);
+                carryLength = Math.min(carry.length, windowLength);
                 if (carryLength > 0) {
-                    System.arraycopy(window, window.length - carryLength, carry, 0, carryLength);
+                    System.arraycopy(window, windowLength - carryLength, carry, 0, carryLength);
                 }
                 if (textSample != null && textSample.size() < MAX_TEXT_SAMPLE_BYTES) {
                     int take = Math.min(read, MAX_TEXT_SAMPLE_BYTES - textSample.size());
@@ -413,12 +414,12 @@ final class ScannerEngine {
         return max;
     }
 
-    private static int indexOf(byte[] data, byte[] pattern) {
-        if (pattern.length == 0 || data.length < pattern.length) {
+    private static int indexOf(byte[] data, int dataLength, byte[] pattern) {
+        if (pattern.length == 0 || dataLength < pattern.length) {
             return -1;
         }
         byte first = pattern[0];
-        int last = data.length - pattern.length;
+        int last = dataLength - pattern.length;
         for (int start = 0; start <= last; start++) {
             if (data[start] != first) {
                 continue;
