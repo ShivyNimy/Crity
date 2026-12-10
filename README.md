@@ -1,45 +1,46 @@
 # Crity Guard
 
-**A responsive, privacy-first web companion for basic browser checks and trustworthy next steps.** It works in modern browsers on phones, tablets, laptops, and desktops, and can be installed as a small offline-capable web app on supported browsers.
+**A privacy-first security helper for Windows, Android, and the web.** It hands real scan requests to the platform's built-in security product instead of pretending a web page can scan a whole device.
 
-> **Important:** Crity Guard is not antivirus software. A website cannot inspect your device’s files, installed apps, running processes, operating-system patch level, or antivirus status. A completed browser check does **not** prove that your device is free of malware.
+> **Important:** Crity Guard is not a standalone antivirus engine. Windows scans are performed by Microsoft Defender. On Android, Google Play Protect performs the device scan; Android does not let an ordinary app inspect every other installed app. The web app only checks browser-visible signals and cannot prove a device is malware-free.
 
-## What it checks
+## Platform apps
 
-- Whether the page is running in a secure browser context.
-- Whether the current website has permission for camera, microphone, location, or notifications, when the browser exposes that information. It never requests those permissions.
-- A best-effort browser and device-family hint, detected locally so the app can highlight relevant guidance.
-- An explicit notice that a full-device malware scan is unavailable to a web page.
+### Windows 10/11 — Microsoft Defender front end
 
-Checks run in the browser. The app does not open files, upload a scan report, use analytics, or contact third-party services. Its service worker only caches the app shell for offline use. External links are opened only when you choose one.
+[Download the PowerShell app](https://raw.githubusercontent.com/ShivyNimy/Crity/arena/5e7584db-crity/apps/windows/CrityGuard.ps1) or open [`apps/windows/CrityGuard.ps1`](apps/windows/CrityGuard.ps1). It requests Defender Quick Scan and Full Scan, displays Defender's reported status, and directs users to Windows Security for results. It does not install an antivirus engine or elevate itself.
 
-## Official protection and download links
+Requires Windows PowerShell 5.1 and Microsoft Defender. If Windows denies a scan request, open Windows Security or run PowerShell as Administrator. See [Windows setup and limitations](apps/windows/README.md).
 
-Choose the link for your actual operating system. Use built-in protection where available, and download software only from its official publisher. These are platform-specific options—there is no one antivirus download that can scan every device.
+### Android — Google Play Protect companion
 
-- **Windows 10/11:** [Microsoft Safety Scanner — official download page](https://learn.microsoft.com/en-us/defender-endpoint/safety-scanner-download). Windows Security and Microsoft Defender are also built into Windows.
-- **Android:** [Google Play Protect help](https://support.google.com/googleplay/answer/2812853?hl=en). Play Protect is built into Google Play; it is not a separate APK download.
-- **iPhone/iPad:** [Apple Platform Security guide](https://support.apple.com/guide/security/welcome/web). Keep iOS/iPadOS updated and use Apple’s built-in protections.
-- **macOS:** [Apple: Protect your Mac from malware](https://support.apple.com/en-us/102445). [Malwarebytes official downloads](https://www.malwarebytes.com/mwb-download) is an optional third-party option; check that the product supports your version of macOS.
-- **Linux:** [ClamAV official downloads](https://www.clamav.net/downloads). Keep your distribution and software updated from trusted repositories.
-- **Other supported devices:** [Malwarebytes official downloads](https://www.malwarebytes.com/mwb-download) lists the products it currently offers. Check platform compatibility before downloading.
+The native Android app opens Google Play and guides users to **profile picture → Play Protect → Scan**. Play Protect, not Crity Guard, scans the device. The app requests no file, accessibility, device-admin, or broad installed-app permissions.
 
-Crity Guard is independent and does not endorse, bundle, or distribute these products. Product availability and features can vary by platform and region.
+The Android project is in [`apps/android`](apps/android/). A GitHub Actions workflow builds a **debug/test APK** and publishes it as a short-lived workflow artifact after a successful run: [Android build runs](https://github.com/ShivyNimy/Crity/actions/workflows/android-debug.yml). It is not a Play Store release; production distribution needs a stable signing key and review. See [Android build instructions](apps/android/README.md).
 
-## Run locally
+### Web companion
 
-No build step or package installation is required. From this folder, start a static server:
+The responsive PWA checks whether its page is in a secure browser context, checks this site's permissions when supported, and links to official security tools. It cannot read files, scan installed apps, or inspect OS antivirus status. Run locally with:
 
 ```sh
 python3 -m http.server 8080
 ```
 
-Then open <http://localhost:8080>. The service worker and install features require HTTPS in production; localhost is treated as a secure context by modern browsers.
+Then open <http://localhost:8080>. HTTPS is needed for installation and service workers in production; localhost is treated as secure by modern browsers.
 
-## Deploy
+## Official protection links
 
-This is a static site. Deploy the repository root with Vercel (framework preset: **Other**, build command: none, output directory: `.`), or any static host that serves the files as-is. Use HTTPS for service-worker and install support.
+Use built-in protection where available and download only from the official publisher. There is no single scanner that can scan every device.
 
-## Compatibility
+- **Windows:** [Microsoft Safety Scanner — official download page](https://learn.microsoft.com/en-us/defender-endpoint/safety-scanner-download); Microsoft Defender is built into Windows.
+- **Android:** [Google Play Protect help](https://support.google.com/googleplay/answer/2812853?hl=en); Play Protect is built into Google Play, not a separate APK download.
+- **iPhone/iPad:** [Apple Platform Security guide](https://support.apple.com/guide/security/welcome/web).
+- **macOS:** [Apple malware protection guidance](https://support.apple.com/en-us/102445).
+- **Linux:** [ClamAV official downloads](https://www.clamav.net/downloads).
+- **Optional third-party tools:** [Malwarebytes official downloads](https://www.malwarebytes.com/mwb-download). Check OS compatibility before downloading.
 
-The layout adapts to narrow phone screens through desktop displays and uses standard HTML, CSS, and JavaScript with no external runtime dependencies. Install prompts are available only in browsers that support PWA installation; the site itself remains usable in a regular browser. No web app can be literally compatible with every device or replace platform-native malware scanning.
+Crity Guard is independent and does not endorse, bundle, or distribute these products. Product availability varies by platform and region.
+
+## Compatibility and privacy
+
+The web app adapts from phone screens to desktops. The native Windows and Android components use platform-native APIs and do not upload scan reports. The Android companion has no broad device permissions. No web app can be literally compatible with every device or replace platform-native malware scanning.
