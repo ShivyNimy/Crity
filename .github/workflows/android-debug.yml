@@ -44,14 +44,18 @@ jobs:
         shell: powershell
         run: dotnet publish .\apps\windows\CrityGuard.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugSymbols=false -p:DebugType=None -o "$env:RUNNER_TEMP\crityguard-publish"
 
+      - name: Test embedded scanner directly
+        shell: powershell
+        run: .\apps\windows\CrityGuard.ps1 -SelfTestOnly
+
       - name: Test embedded scanner through the executable
         shell: powershell
         run: |
           $env:CRITY_SELF_TEST_LOG = Join-Path $env:RUNNER_TEMP 'crityguard-selftest.log'
           Remove-Item $env:CRITY_SELF_TEST_LOG -Force -ErrorAction SilentlyContinue
           $launcherPath = Join-Path $env:RUNNER_TEMP 'crityguard-publish\CrityGuard.exe'
-          $launcherOutput = & $launcherPath --self-test 2>&1
-          $selfTestExitCode = $LASTEXITCODE
+          $testProcess = Start-Process -FilePath $launcherPath -ArgumentList '--self-test' -Wait -PassThru
+          $selfTestExitCode = $testProcess.ExitCode
           if ($selfTestExitCode -ne 0) {
             if (Test-Path -LiteralPath $env:CRITY_SELF_TEST_LOG) {
               $diagnostic = Get-Content $env:CRITY_SELF_TEST_LOG -Raw -ErrorAction SilentlyContinue
@@ -59,7 +63,7 @@ jobs:
               $diagnostic = ''
             }
             if ([string]::IsNullOrWhiteSpace($diagnostic)) {
-              $diagnostic = "Launcher exists: $([bool](Test-Path -LiteralPath $launcherPath)); output: $($launcherOutput | Out-String)"
+              $diagnostic = "Launcher exists: $([bool](Test-Path -LiteralPath $launcherPath)); process exit code: $selfTestExitCode"
             }
             $detail = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($diagnostic))
             Write-Output "::error title=Crity self-test diagnostic (base64)::$detail"
