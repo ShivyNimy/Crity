@@ -15,7 +15,7 @@ The app has no network permission and declares no broad storage or installed-app
 
 ## Install the preview APK
 
-Download the [debug/test APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.1-preview/CrityGuard-Android-debug.apk) from the [preview release](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.1-preview). The APK is debug-signed, not a Play Store release. Android may ask you to allow installation from the browser or file manager. If a previous preview cannot be upgraded because its signing key differs, uninstall it first.
+Download the [debug/test APK](https://github.com/ShivyNimy/Crity/releases/download/v0.2.2-preview/CrityGuard-Android-debug.apk) from the [preview release](https://github.com/ShivyNimy/Crity/releases/tag/v0.2.2-preview). The APK is debug-signed, not a Play Store release. Android may ask you to allow installation from the browser or file manager. If a previous preview cannot be upgraded because its signing key differs, uninstall it first.
 
 ## Build from source
 
@@ -26,7 +26,7 @@ cd apps/android
 gradle --no-daemon assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions also builds an artifact and can publish a prerelease containing the Android APK and Windows script.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions builds the Android APK and a self-contained Windows x64 executable, uploads both as short-lived artifacts, and can publish a prerelease containing both downloads.
 
 ## Use and verify
 
