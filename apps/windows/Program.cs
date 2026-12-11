@@ -13,6 +13,7 @@ internal static class Program
     {
         bool selfTest = args.Length > 0 && string.Equals(
             args[0], "--self-test", StringComparison.OrdinalIgnoreCase);
+        WriteSelfTestDiagnostic("Launcher started. Args: " + string.Join(" | ", args));
         string? temporaryDirectory = null;
 
         try
@@ -79,13 +80,10 @@ internal static class Program
                 // verifies its in-memory EICAR sample. Do not depend on redirected text
                 // encoding or Windows PowerShell's formatting in this GUI-subsystem process.
                 bool passed = scanner.ExitCode == 0;
-                if (!passed)
-                {
-                    WriteSelfTestDiagnostic(
-                        "PowerShell exit code: " + scanner.ExitCode
-                        + "\nSTDOUT:\n" + standardOutput.Result
-                        + "\nSTDERR:\n" + standardError.Result);
-                }
+                WriteSelfTestDiagnostic(
+                    "PowerShell exit code: " + scanner.ExitCode
+                    + "\nSTDOUT:\n" + standardOutput.Result
+                    + "\nSTDERR:\n" + standardError.Result);
                 return passed ? 0 : 1;
             }
 
@@ -152,7 +150,7 @@ internal static class Program
         }
         try
         {
-            File.WriteAllText(logPath, message);
+            File.AppendAllText(logPath, message + Environment.NewLine);
         }
         catch
         {
