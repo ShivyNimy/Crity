@@ -61,8 +61,8 @@ jobs:
             if ([string]::IsNullOrWhiteSpace($diagnostic)) {
               $diagnostic = "Launcher exists: $([bool](Test-Path -LiteralPath $launcherPath)); output: $($launcherOutput | Out-String)"
             }
-            $detail = $diagnostic.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Crity self-test diagnostic::$detail"
+            $detail = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($diagnostic))
+            Write-Output "::error title=Crity self-test diagnostic (base64)::$detail"
             throw "Crity Guard Windows executable self-test failed with exit code $selfTestExitCode."
           }
 
