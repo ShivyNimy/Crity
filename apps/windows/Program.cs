@@ -75,11 +75,17 @@ internal static class Program
 
             if (selfTest)
             {
-                return scanner.ExitCode == 0
-                       && standardOutput.Result.Contains(
-                           "Engine self-test: PASS", StringComparison.Ordinal)
-                    ? 0
-                    : 1;
+                bool passed = scanner.ExitCode == 0
+                    && standardOutput.Result.Contains(
+                        "Engine self-test: PASS", StringComparison.Ordinal);
+                if (!passed)
+                {
+                    WriteSelfTestDiagnostic(
+                        "PowerShell exit code: " + scanner.ExitCode
+                        + "\nSTDOUT:\n" + standardOutput.Result
+                        + "\nSTDERR:\n" + standardError.Result);
+                }
+                return passed ? 0 : 1;
             }
 
             if (scanner.ExitCode != 0)
@@ -121,7 +127,11 @@ internal static class Program
 
     private static int Fail(string message, bool selfTest)
     {
-        if (!selfTest)
+        if (selfTest)
+        {
+            WriteSelfTestDiagnostic(message);
+        }
+        else
         {
             MessageBox.Show(
                 message,
@@ -130,6 +140,23 @@ internal static class Program
                 MessageBoxIcon.Error);
         }
         return 1;
+    }
+
+    private static void WriteSelfTestDiagnostic(string message)
+    {
+        string? logPath = Environment.GetEnvironmentVariable("CRITY_SELF_TEST_LOG");
+        if (string.IsNullOrWhiteSpace(logPath))
+        {
+            return;
+        }
+        try
+        {
+            File.WriteAllText(logPath, message);
+        }
+        catch
+        {
+            // The workflow can still report the process exit code if writing the log fails.
+        }
     }
 
     private static string Limit(string text, int maxLength)
