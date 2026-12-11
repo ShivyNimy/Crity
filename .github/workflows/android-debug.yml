@@ -52,7 +52,11 @@ jobs:
           & "$env:RUNNER_TEMP\crityguard-publish\CrityGuard.exe" --self-test
           if ($LASTEXITCODE -ne 0) {
             $diagnostic = Get-Content $env:CRITY_SELF_TEST_LOG -Raw -ErrorAction SilentlyContinue
-            throw "Crity Guard Windows executable self-test failed with exit code $LASTEXITCODE. $diagnostic"
+            if (-not [string]::IsNullOrWhiteSpace($diagnostic)) {
+              $detail = $diagnostic.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+              Write-Output "::error title=Crity self-test diagnostic::$detail"
+            }
+            throw "Crity Guard Windows executable self-test failed with exit code $LASTEXITCODE."
           }
 
       - name: Upload Windows executable
