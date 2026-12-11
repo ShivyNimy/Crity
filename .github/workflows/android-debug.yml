@@ -1,4 +1,4 @@
-name: Android local scanner
+name: Crity Guard app builds
 
 on:
   push:
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_preview_release:
-        description: Attach the debug APK and Windows script to a prerelease
+        description: Attach the Android APK and Windows executable to a prerelease
         required: true
         type: boolean
         default: false
@@ -20,33 +20,79 @@ on:
         description: Unique release tag for the preview
         required: true
         type: string
-        default: v0.2.1-preview
+        default: v0.2.2-preview
 
 permissions:
   contents: read
 
 jobs:
-  windows-self-test:
-    name: Test Windows scanner engine
+  windows-build:
+    name: Build and test Windows executable
     permissions:
       contents: read
     runs-on: windows-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Run Windows scanner self-test
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish standalone Windows app
+        shell: powershell
+        run: dotnet publish .\apps\windows\CrityGuard.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugSymbols=false -p:DebugType=None -o "$env:RUNNER_TEMP\crityguard-publish"
+
+      - name: Test embedded scanner directly
         shell: powershell
         run: .\apps\windows\CrityGuard.ps1 -SelfTestOnly
 
+      - name: Test embedded scanner through the executable
+        shell: powershell
+        run: |
+          $env:CRITY_SELF_TEST_LOG = Join-Path $env:RUNNER_TEMP 'crityguard-selftest.log'
+          Remove-Item $env:CRITY_SELF_TEST_LOG -Force -ErrorAction SilentlyContinue
+          $launcherPath = Join-Path $env:RUNNER_TEMP 'crityguard-publish\CrityGuard.exe'
+          $testProcess = Start-Process -FilePath $launcherPath -ArgumentList '--self-test' -Wait -PassThru
+          $selfTestExitCode = $testProcess.ExitCode
+          if ($selfTestExitCode -ne 0) {
+            if (Test-Path -LiteralPath $env:CRITY_SELF_TEST_LOG) {
+              $diagnostic = Get-Content $env:CRITY_SELF_TEST_LOG -Raw -ErrorAction SilentlyContinue
+            } else {
+              $diagnostic = ''
+            }
+            if ([string]::IsNullOrWhiteSpace($diagnostic)) {
+              $diagnostic = "Launcher exists: $([bool](Test-Path -LiteralPath $launcherPath)); process exit code: $selfTestExitCode"
+            }
+            $detail = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($diagnostic))
+            Write-Output "::error title=Crity self-test diagnostic (base64)::$detail"
+            throw "Crity Guard Windows executable self-test failed with exit code $selfTestExitCode."
+          }
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: crity-guard-windows-x64
+          path: ${{ runner.temp }}\crityguard-publish\CrityGuard.exe
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     name: Build Android local scanner
-    needs: windows-self-test
+    needs: windows-build
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Download Windows executable
+        uses: actions/download-artifact@v4
+        with:
+          name: crity-guard-windows-x64
+          path: ${{ runner.temp }}/windows
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -78,7 +124,7 @@ jobs:
         working-directory: apps/android
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload test APK
+      - name: Upload Android test APK
         uses: actions/upload-artifact@v4
         with:
           name: crity-guard-android-debug
@@ -98,10 +144,12 @@ jobs:
           fi
           cp "$GITHUB_WORKSPACE/apps/android/app/build/outputs/apk/debug/app-debug.apk" \
             "$RUNNER_TEMP/CrityGuard-Android-debug.apk"
+          cp "$RUNNER_TEMP/windows/CrityGuard.exe" \
+            "$RUNNER_TEMP/CrityGuard-Windows-x64.exe"
           gh release create "$RELEASE_TAG" \
+            "$RUNNER_TEMP/CrityGuard-Windows-x64.exe" \
             "$RUNNER_TEMP/CrityGuard-Android-debug.apk" \
-            "$GITHUB_WORKSPACE/apps/windows/CrityGuard.ps1#CrityGuard-Windows.ps1" \
             --target "$GITHUB_SHA" \
             --title "Crity Guard $RELEASE_TAG Preview" \
             --prerelease \
-            --notes "Preview builds only. Crity's own offline file scanner checks selected files using a limited local EICAR test signature and script heuristics. The Android APK is debug-signed and may require uninstalling the previous preview before upgrade. No external antivirus is invoked; results are report-only and this is not a full antivirus product."
+            --notes "Preview builds only. The Windows download is an unsigned x64 executable; it opens the Crity Guard GUI and runs the bundled local scanner with no console window. The Android APK is debug-signed and may require uninstalling an earlier preview before upgrade. Both apps scan only user-selected files with a limited local EICAR test signature and script heuristics. No external antivirus is invoked; results are report-only and this is not a full antivirus product."
