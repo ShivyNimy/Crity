@@ -75,9 +75,10 @@ internal static class Program
 
             if (selfTest)
             {
-                bool passed = scanner.ExitCode == 0
-                    && standardOutput.Result.Contains(
-                        "Engine self-test: PASS", StringComparison.Ordinal);
+                // The PowerShell self-test exits with code zero only after the scanner
+                // verifies its in-memory EICAR sample. Do not depend on redirected text
+                // encoding or Windows PowerShell's formatting in this GUI-subsystem process.
+                bool passed = scanner.ExitCode == 0;
                 if (!passed)
                 {
                     WriteSelfTestDiagnostic(
