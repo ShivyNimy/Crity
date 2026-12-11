@@ -46,17 +46,23 @@ jobs:
 
       - name: Test embedded scanner through the executable
         shell: powershell
-        env:
-          CRITY_SELF_TEST_LOG: ${{ runner.temp }}\crityguard-selftest.log
         run: |
+          $env:CRITY_SELF_TEST_LOG = Join-Path $env:RUNNER_TEMP 'crityguard-selftest.log'
+          Remove-Item $env:CRITY_SELF_TEST_LOG -Force -ErrorAction SilentlyContinue
           & "$env:RUNNER_TEMP\crityguard-publish\CrityGuard.exe" --self-test
-          if ($LASTEXITCODE -ne 0) {
-            $diagnostic = Get-Content $env:CRITY_SELF_TEST_LOG -Raw -ErrorAction SilentlyContinue
-            if (-not [string]::IsNullOrWhiteSpace($diagnostic)) {
-              $detail = $diagnostic.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-              Write-Output "::error title=Crity self-test diagnostic::$detail"
+          $selfTestExitCode = $LASTEXITCODE
+          if ($selfTestExitCode -ne 0) {
+            if (Test-Path -LiteralPath $env:CRITY_SELF_TEST_LOG) {
+              $diagnostic = Get-Content $env:CRITY_SELF_TEST_LOG -Raw -ErrorAction SilentlyContinue
+            } else {
+              $diagnostic = 'The launcher did not create a diagnostic log.'
             }
-            throw "Crity Guard Windows executable self-test failed with exit code $LASTEXITCODE."
+            if ([string]::IsNullOrWhiteSpace($diagnostic)) {
+              $diagnostic = 'The launcher diagnostic log was empty.'
+            }
+            $detail = $diagnostic.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Crity self-test diagnostic::$detail"
+            throw "Crity Guard Windows executable self-test failed with exit code $selfTestExitCode."
           }
 
       - name: Upload Windows executable
